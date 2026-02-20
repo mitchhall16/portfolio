@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mitch Hall — Portfolio</title>
+<meta name="description" content="Software projects by Mitch Hall — building tools with Python, Cloudflare, React, and AI.">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0d1117;
+  --surface:#161b22;
+  --border:#30363d;
+  --text:#e2e8f0;
+  --text-dim:#8b949e;
+  --accent:#6366f1;
+  --green:#10b981;
+}
+body{
+  font-family:'Space Grotesk',sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+/* ============================================ */
+/* GESTURE MODE PROMPT                          */
+/* ============================================ */
+#gesture-prompt {
+  position:fixed; inset:0; z-index:9000;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  background:rgba(13,17,23,0.97);
+  gap:20px;
+}
+#gesture-prompt.hidden { display:none; }
+#gesture-prompt h2 {
+  font-size:2em; font-weight:700;
+  background:linear-gradient(135deg,#667eea,#764ba2,#f093fb);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  background-size:200% 200%; animation:grad 8s ease infinite;
+}
+#gesture-prompt .gp-sub {
+  color:var(--text-dim); font-size:1em; text-align:center; max-width:420px; line-height:1.8;
+}
+#gesture-prompt .gp-sub strong { color:var(--text); }
+.gp-buttons { display:flex; gap:12px; margin-top:10px; }
+.gp-btn {
+  padding:14px 36px; border-radius:12px; font-size:1.05em; font-weight:700;
+  cursor:pointer; transition:all 0.2s; border:none;
+}
+.gp-btn.primary {
+  background:linear-gradient(135deg,#6366f1,#8b5cf6); color:white;
+}
+.gp-btn.primary:hover { transform:translateY(-2px); box-shadow:0 8px 20px rgba(99,102,241,0.4); }
+.gp-btn.secondary {
+  background:transparent; border:2px solid var(--border); color:var(--text-dim);
+}
+.gp-btn.secondary:hover { border-color:var(--accent); color:var(--text); }
+#gesture-prompt .gp-note { color:#555; font-size:0.8em; margin-top:4px; }
+
+/* ============================================ */
+/* GESTURE MODE                                 */
+/* ============================================ */
+#gesture-world { display:none; }
+#gesture-world.active { display:block; }
+
+#bg-video {
+  position:fixed; top:0; left:0; width:100vw; height:100vh;
+  object-fit:cover; transform:scaleX(-1); z-index:0;
+}
+#bg-canvas {
+  position:fixed; top:0; left:0; width:100vw; height:100vh;
+  transform:scaleX(-1); pointer-events:none; z-index:1;
+}
+#bg-dim {
+  position:fixed; inset:0; background:rgba(0,0,0,0.45); z-index:2;
+}
+
+#hand-cursor {
+  position:fixed; width:36px; height:36px;
+  border:3px solid var(--accent); border-radius:50%;
+  pointer-events:none; z-index:5000;
+  transform:translate(-50%,-50%); display:none;
+  transition:width 0.15s,height 0.15s,border-color 0.15s,background 0.15s;
+}
+#hand-cursor.visible { display:block; }
+#hand-cursor.fist {
+  width:22px; height:22px;
+  border-color:#22c55e; background:rgba(34,197,94,0.6);
+}
+
+#gesture-bar {
+  position:fixed; top:0; left:0; right:0; padding:16px 30px; z-index:100;
+  display:flex; justify-content:space-between; align-items:center;
+  background:linear-gradient(180deg,rgba(0,0,0,0.7) 0%,transparent 100%);
+  pointer-events:none;
+}
+#gesture-bar h1 {
+  font-size:1.5em; font-weight:700;
+  background:linear-gradient(135deg,#667eea,#764ba2,#f093fb);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+}
+#gesture-bar .sub { color:rgba(255,255,255,0.5); font-size:0.85em; margin-top:2px; }
+#gesture-bar .hint {
+  color:rgba(255,255,255,0.45); font-size:0.82em;
+  background:rgba(0,0,0,0.5); padding:6px 14px; border-radius:8px;
+}
+#gesture-bar .exit-btn {
+  pointer-events:all; background:rgba(255,255,255,0.1);
+  border:1px solid rgba(255,255,255,0.2); color:rgba(255,255,255,0.6);
+  padding:6px 14px; border-radius:8px; cursor:pointer; font-size:0.82em;
+  margin-left:12px; transition:all 0.2s;
+}
+#gesture-bar .exit-btn:hover { background:rgba(255,255,255,0.2); color:white; }
+
+.float-card {
+  position:absolute; width:210px; padding:16px;
+  background:rgba(10,10,30,0.85);
+  border:2px solid rgba(99,102,241,0.3);
+  border-radius:14px; backdrop-filter:blur(10px);
+  z-index:10; cursor:grab;
+  transition:border-color 0.2s,box-shadow 0.2s,transform 0.2s;
+}
+.float-card:hover,.float-card.hand-hover {
+  border-color:var(--accent); box-shadow:0 0 25px rgba(99,102,241,0.4); transform:scale(1.03);
+}
+.float-card.grabbed {
+  border-color:#22c55e; box-shadow:0 0 35px rgba(34,197,94,0.5);
+  z-index:500; cursor:grabbing; transform:scale(1.06);
+}
+.float-card.selecting {
+  border-color:#f59e0b; box-shadow:0 0 40px rgba(245,158,11,0.6); transform:scale(1.08);
+}
+.float-card h3 { font-size:0.9em; margin-bottom:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.float-card .fc-badge {
+  display:inline-block; background:linear-gradient(135deg,#8b5cf6,#6366f1);
+  padding:1px 6px; border-radius:8px; font-size:0.6em; font-weight:600;
+  margin-left:4px; vertical-align:middle; color:#fff;
+}
+.float-card .fc-desc {
+  color:rgba(255,255,255,0.55); font-size:0.7em; line-height:1.4;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+}
+.float-card .fc-tags { margin-top:8px; display:flex; flex-wrap:wrap; gap:3px; }
+.float-card .fc-tag {
+  background:rgba(99,102,241,0.2); border:1px solid rgba(99,102,241,0.25);
+  padding:1px 6px; border-radius:10px; font-size:0.58em; color:#a5b4fc;
+}
+.float-card .select-ring {
+  position:absolute; top:-6px; right:-6px; width:28px; height:28px; display:none;
+}
+.float-card.selecting .select-ring { display:block; }
+
+/* Detail overlay (shared gesture + normal) */
+#detail-overlay {
+  position:fixed; inset:0; background:rgba(0,0,0,0.85);
+  z-index:3000; display:none; align-items:center; justify-content:center;
+  backdrop-filter:blur(12px);
+}
+#detail-overlay.visible { display:flex; }
+#detail-card {
+  background:rgba(15,15,40,0.95); border:2px solid var(--accent);
+  border-radius:16px; padding:40px; max-width:750px; width:90%;
+  max-height:95vh; overflow-y:auto; position:relative;
+}
+#detail-card h2 { font-size:1.5em; margin-bottom:12px; }
+#detail-card .dd { color:#bbb; line-height:1.7; font-size:0.95em; margin:16px 0; }
+#detail-card .dt { display:flex; flex-wrap:wrap; gap:8px; margin:16px 0; }
+#detail-card .dt span {
+  background:rgba(99,102,241,0.15); border:1px solid rgba(99,102,241,0.25);
+  padding:4px 12px; border-radius:16px; font-size:0.78em; color:#a5b4fc;
+}
+#detail-card .df { margin:16px 0; }
+#detail-card .df li { color:#999; font-size:0.82em; margin:6px 0; padding-left:8px; list-style:none; }
+#detail-card .df li::before { content:"-> "; color:var(--accent); }
+.dl { display:flex; gap:12px; margin-top:24px; flex-wrap:wrap; }
+.dl a {
+  padding:12px 28px; border-radius:10px; text-decoration:none;
+  font-size:0.95em; font-weight:600; transition:all 0.2s;
+}
+.dl .dl-p { background:var(--accent); color:white; }
+.dl .dl-p:hover,.dl .dl-p.hand-btn-hover { background:#4f46e5; transform:scale(1.05); }
+.dl .dl-s { border:2px solid #555; color:#ccc; }
+.dl .dl-s:hover,.dl .dl-s.hand-btn-hover { border-color:var(--accent); color:var(--accent); transform:scale(1.05); }
+#detail-close {
+  position:absolute; top:16px; right:20px;
+  background:#ec4899; border:none; color:white;
+  padding:12px 28px; border-radius:10px; cursor:pointer;
+  font-size:1em; font-weight:700; z-index:3100; transition:all 0.2s;
+}
+#detail-close:hover,#detail-close.hand-btn-hover { background:#db2777; transform:scale(1.05); }
+
+.hand-btn-hover { outline:3px solid #22c55e !important; outline-offset:3px; }
+
+#toast {
+  position:fixed; top:20px; left:50%;
+  transform:translateX(-50%) translateY(-80px);
+  padding:12px 28px; background:rgba(34,197,94,0.95);
+  border-radius:10px; font-size:0.95em; font-weight:600; color:white;
+  z-index:5000; transition:transform 0.3s ease; pointer-events:none;
+  opacity:0;
+}
+#toast.visible { opacity:1; }
+#toast.visible { transform:translateX(-50%) translateY(0); }
+
+/* ============================================ */
+/* NORMAL PORTFOLIO MODE                        */
+/* ============================================ */
+#normal-portfolio { position:relative; z-index:1; }
+#normal-portfolio.hidden { display:none; }
+
+canvas#c{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.wrap{position:relative;z-index:1;max-width:1400px;margin:0 auto;padding:0 40px 80px}
+
+header{padding:50px 0 40px;border-bottom:1px solid var(--border);margin-bottom:50px}
+.header-row{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:20px}
+.name{
+  font-size:2em;font-weight:700;letter-spacing:-0.03em;
+  background:linear-gradient(135deg,#667eea,#764ba2,#f093fb);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-size:200% 200%;animation:grad 8s ease infinite;
+}
+@keyframes grad{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+.subtitle{color:var(--text-dim);margin-top:6px;font-size:0.95em}
+.header-links{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.hlink{
+  display:inline-flex;align-items:center;gap:7px;
+  background:rgba(255,255,255,0.05);border:1px solid var(--border);
+  color:var(--text-dim);padding:9px 16px;border-radius:10px;
+  text-decoration:none;font-size:0.88em;font-weight:600;transition:all 0.25s;
+}
+.hlink:hover{border-color:var(--accent);color:var(--text)}
+.hlink.primary{background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;border-color:transparent}
+.hlink.primary:hover{color:#fff;transform:translateY(-1px)}
+.hlink.gesture{background:linear-gradient(135deg,#ec4899,#8b5cf6);color:#fff;border-color:transparent}
+.hlink.gesture:hover{transform:translateY(-1px)}
+
+.section-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:24px}
+.section-left{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.section-title{font-size:1.5em;font-weight:700;letter-spacing:-0.02em}
+.section-count{
+  background:rgba(99,102,241,0.15);color:#a5b4fc;
+  padding:2px 10px;border-radius:20px;font-size:0.75em;font-weight:600;
+  font-family:'JetBrains Mono',monospace;
+}
+.view-toggle{display:flex;gap:4px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:4px}
+.vbtn{
+  background:transparent;border:none;color:var(--text-dim);
+  padding:7px 12px;border-radius:7px;cursor:pointer;
+  font-size:0.88em;font-weight:600;transition:all 0.2s;line-height:1;
+}
+.vbtn:hover{color:var(--text)}
+.vbtn.active{background:rgba(99,102,241,0.2);color:#a5b4fc}
+
+.item{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:12px;padding:24px;margin-bottom:16px;
+  transition:border-color 0.25s,box-shadow 0.25s;
+}
+.item:hover{border-color:rgba(99,102,241,0.5);box-shadow:0 0 0 1px rgba(99,102,241,0.2)}
+.item-header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.item-title{
+  font-size:1.2em;font-weight:700;letter-spacing:-0.01em;
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px;
+}
+.ai-badge{
+  background:linear-gradient(135deg,#8b5cf6,#6366f1);
+  padding:3px 10px;border-radius:12px;font-size:0.68em;color:#fff;font-weight:600;white-space:nowrap;
+}
+.item-subtitle{color:var(--text-dim);font-size:0.92em;line-height:1.6;margin-bottom:12px}
+.tech-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.tech-tag{
+  background:linear-gradient(135deg,#1e3a5f,#1a1a2e);
+  padding:4px 10px;border-radius:12px;font-size:0.8em;color:#60a5fa;
+  border:1px solid #2563eb33;white-space:nowrap;
+}
+.features-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.feature-chip{
+  background:#1a1a2e;padding:6px 12px;border-radius:8px;
+  font-size:0.82em;color:#a5b4fc;border:1px solid #4f46e533;line-height:1.4;
+}
+.item-links{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-top:4px}
+.item-link{
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:0.9em;font-weight:600;text-decoration:none;transition:opacity 0.2s;
+}
+.item-link:hover{opacity:0.75}
+.item-link.gh{color:var(--text)}
+.item-link.live{color:var(--green)}
+
+#list.grid-view{column-count:3;column-gap:12px}
+#list.grid-view .item{
+  break-inside:avoid;display:inline-block;width:100%;
+  margin-bottom:12px;padding:16px;border-top:3px solid #6366f1;border-radius:0 0 12px 12px;
+}
+#list.grid-view .item-title{font-size:1em;margin-bottom:4px}
+#list.grid-view .item-subtitle{font-size:0.82em;margin-bottom:8px}
+#list.grid-view .tech-row{margin-bottom:8px;gap:4px}
+#list.grid-view .tech-tag{font-size:0.72em;padding:3px 7px}
+#list.grid-view .features-row{display:none}
+#list.grid-view .item-links{margin-top:8px;gap:10px}
+#list.grid-view .item-link{font-size:0.82em}
+@media(max-width:900px){#list.grid-view{column-count:2}}
+@media(max-width:500px){#list.grid-view{column-count:1}}
+
+.empty{text-align:center;padding:60px;color:var(--text-dim);font-family:'JetBrains Mono',monospace}
+
+footer{border-top:1px solid var(--border);padding-top:30px;margin-top:20px;text-align:center;color:var(--text-dim);font-size:0.88em}
+footer a{color:var(--accent);text-decoration:none}
+footer a:hover{text-decoration:underline}
+
+/* Visitor counter */
+.visitor-count {
+  display:inline-flex; align-items:center; gap:6px;
+  background:rgba(255,255,255,0.05); border:1px solid var(--border);
+  padding:4px 12px; border-radius:20px; font-size:0.75em;
+  color:var(--text-dim); font-family:'JetBrains Mono',monospace;
+}
+.visitor-dot { width:6px; height:6px; border-radius:50%; background:var(--green); }
+
+@media(max-width:700px){
+  #list.grid-view{grid-template-columns:1fr}
+  .item-header{flex-direction:column}
+  .name{font-size:1.6em}
+}
+</style>
+</head>
+<body>
+
+<!-- ====== GESTURE MODE PROMPT ====== -->
+<div id="gesture-prompt">
+  <h2>Mitch Hall</h2>
+  <div class="gp-sub">
+    <p>Welcome to my portfolio.</p>
+    <p>Want to try <strong>gesture mode</strong>?</p>
+    <p>Use your camera and hands to grab and explore projects.</p>
+  </div>
+  <div class="gp-buttons">
+    <button class="gp-btn primary" id="gp-yes">Try Gesture Mode</button>
+    <button class="gp-btn secondary" id="gp-no">Just Browse Normally</button>
+  </div>
+  <div class="gp-note">Camera stays local — nothing is recorded or sent anywhere.</div>
+  <div class="gp-note">Gesture mode requires Google Chrome.</div>
+</div>
+
+<!-- ====== GESTURE MODE WORLD ====== -->
+<div id="gesture-world">
+  <video id="bg-video" autoplay playsinline muted></video>
+  <canvas id="bg-canvas"></canvas>
+  <div id="bg-dim"></div>
+  <div id="hand-cursor"></div>
+
+  <div id="gesture-bar">
+    <div>
+      <h1>Mitch Hall</h1>
+      <div class="sub">Building tools with Python, Cloudflare, React & AI</div>
+    </div>
+    <div style="display:flex;align-items:center;">
+      <div class="hint">Fist = grab & select | Open hand = throw</div>
+      <button class="exit-btn" id="exit-gesture">Exit to Normal View</button>
+    </div>
+  </div>
+</div>
+
+<!-- ====== DETAIL OVERLAY (shared) ====== -->
+<div id="detail-overlay">
+  <div id="detail-card">
+    <button id="detail-close">Close</button>
+    <h2 id="detail-title"></h2>
+    <p class="dd" id="detail-desc"></p>
+    <div class="dt" id="detail-tags"></div>
+    <ul class="df" id="detail-features"></ul>
+    <div class="dl" id="detail-links"></div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<!-- ====== NORMAL PORTFOLIO ====== -->
+<div id="normal-portfolio" class="hidden">
+<canvas id="c"></canvas>
+<div class="wrap">
+  <header>
+    <div class="header-row">
+      <div>
+        <div class="name">Mitch Hall</div>
+        <div class="subtitle">Building tools with Python, Cloudflare, React & AI</div>
+      </div>
+      <div class="header-links">
+        <a class="hlink" href="https://github.com/mitchhall16" target="_blank">
+          <svg width="16" height="16" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
+          GitHub
+        </a>
+        <a class="hlink gesture" href="#" id="switch-to-gesture">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 11V6a2 2 0 0 0-4 0v1M14 10V4a2 2 0 0 0-4 0v6M10 10.5V5a2 2 0 0 0-4 0v9"/><path d="M18 11a2 2 0 0 1 4 0v3a8 8 0 0 1-8 8h-2c-2.5 0-4.5-1-6.2-2.8L3 16"/></svg>
+          Gesture Mode
+        </a>
+        <a class="hlink primary" href="./">Blog</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="section-header">
+    <div class="section-left">
+      <div class="section-title">Projects</div>
+      <span id="count" class="section-count">...</span>
+      <span class="visitor-count"><span class="visitor-dot"></span> <span id="visitor-num">-</span> views</span>
+    </div>
+    <div class="view-toggle">
+      <button class="vbtn" id="btnList" onclick="setView('list')" title="List view">List</button>
+      <button class="vbtn active" id="btnGrid" onclick="setView('grid')" title="Grid view">Grid</button>
+    </div>
+  </div>
+
+  <div id="list"><div class="empty">Loading<span id="dots"></span></div></div>
+
+  <footer>
+    Mitch Hall &nbsp;&middot;&nbsp; <a href="/">Blog</a> &nbsp;&middot;&nbsp;
+    <a href="https://github.com/mitchhall16" target="_blank">GitHub</a>
+  </footer>
+</div>
+</div>
+
+<!-- MediaPipe (only loaded when gesture mode activates) -->
+<script>
+// ============================================
+// SHARED DATA & CONFIG
+// ============================================
+const RESUME_API = 'https://claude-resume.pages.dev/api/public/projects';
+const OWNER_EMAIL = 'mitchhall16@gmail.com';
+let projectsData = []; // populated after load
+
+const ghSvg=`<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>`;
+const liveSvg=`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>`;
+
+// ============================================
+// VISITOR TRACKING
+// ============================================
+const VIEW_API = 'https://mitch-blog-api.mitchhall16.workers.dev/api/views';
+
+async function fetchViewCount() {
+  try {
+    const res = await fetch(VIEW_API + '?page=portfolio');
+    if (res.ok) {
+      const data = await res.json();
+      const el = document.getElementById('visitor-num');
+      if (el && data.views != null) el.textContent = data.views.toLocaleString();
+    }
+  } catch(e) {
+    const el = document.getElementById('visitor-num');
+    if (el) el.textContent = '~';
+  }
+}
+
+async function recordView() {
+  try {
+    await fetch(VIEW_API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ page: 'portfolio' })
+    });
+    fetchViewCount();
+  } catch(e) { /* silent */ }
+}
+
+(function trackVisit() {
+  const today = new Date().toISOString().slice(0, 10);
+  const lastVisit = localStorage.getItem('portfolio_last_visit');
+  fetchViewCount();
+  if (lastVisit !== today) {
+    localStorage.setItem('portfolio_last_visit', today);
+    recordView();
+  }
+})();
+
+// ============================================
+// PROJECT LOADING (shared between both modes)
+// ============================================
+async function checkRepoPublic(githubUrl) {
+  const match = githubUrl.match(/github\.com\/([^\/]+)\/([^\/]+)/);
+  if (!match) return true;
+  const owner = match[1];
+  const repo = match[2].split('/')[0].replace(/\.git$/, '');
+  const cacheKey = `ghpublic:${owner}/${repo}`;
+  const cached = sessionStorage.getItem(cacheKey);
+  if (cached !== null) return cached === '1';
+  try {
+    const r = await fetch(`https://api.github.com/repos/${owner}/${repo}`);
+    const pub = r.ok;
+    sessionStorage.setItem(cacheKey, pub ? '1' : '0');
+    return pub;
+  } catch { return true; }
+}
+
+async function loadProjects() {
+  let apiProjects = [];
+  let blogProjects = [];
+
+  try {
+    const res = await fetch(`${RESUME_API}?email=${encodeURIComponent(OWNER_EMAIL)}`);
+    if (res.ok) {
+      const data = await res.json();
+      apiProjects = (data.projects||[]).map(p => ({
+        name: p.name,
+        shortDesc: p.shortDesc,
+        tech: p.tech ? p.tech.split(',').map(t=>t.trim()) : [],
+        features: p.features || [],
+        githubUrl: p.url || null,
+        liveUrl: p.liveUrl || null,
+        aiAssisted: p.aiAssisted,
+        githubPrivate: p.githubPrivate || false
+      }));
+    }
+  } catch(e) { console.warn('Resume API unavailable', e); }
+
+  try {
+    const res = await fetch('posts.json?v='+Date.now());
+    if (res.ok) {
+      const posts = await res.json();
+      blogProjects = posts.filter(p=>p.type==='project').map(p=>({
+        name: p.title,
+        shortDesc: (p.excerpt && p.excerpt!=='undefined') ? p.excerpt : '',
+        tech: p.techStack&&p.techStack.length ? p.techStack : (p.tags||[]),
+        features: [],
+        githubUrl: p.githubUrl || null,
+        liveUrl: p.liveUrl || null,
+        aiAssisted: true
+      }));
+    }
+  } catch(e) { /* silent */ }
+
+  const apiNames = new Set(apiProjects.map(p=>p.name.toLowerCase()));
+  const extras = blogProjects.filter(p=>!apiNames.has(p.name.toLowerCase()));
+  projectsData = [...apiProjects, ...extras];
+
+  await Promise.all(projectsData.map(async p => {
+    if (p.githubUrl && !p.githubPrivate) {
+      p.githubPrivate = !(await checkRepoPublic(p.githubUrl));
+    }
+  }));
+
+  return projectsData;
+}
+
+// ============================================
+// NORMAL PORTFOLIO MODE
+// ============================================
+function showNormalPortfolio() {
+  document.getElementById('gesture-prompt').classList.add('hidden');
+  document.getElementById('gesture-world').classList.remove('active');
+  document.getElementById('normal-portfolio').classList.remove('hidden');
+
+  // Start starfield
+  initStarfield();
+
+  if (projectsData.length) {
+    renderNormal(projectsData);
+  }
+}
+
+function initStarfield() {
+  const c=document.getElementById('c');
+  if (!c || c._init) return;
+  c._init = true;
+  const ctx=c.getContext('2d');
+  let stars=[];
+  function resize(){c.width=innerWidth;c.height=innerHeight}
+  function init(){stars=[];for(let i=0;i<100;i++)stars.push({x:Math.random()*c.width,y:Math.random()*c.height,r:Math.random()*1.2+0.2,a:Math.random(),s:Math.random()*.003+.001})}
+  function draw(){ctx.clearRect(0,0,c.width,c.height);stars.forEach(s=>{s.a+=s.s;ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fillStyle=`rgba(255,255,255,${.2+.35*Math.abs(Math.sin(s.a))})`;ctx.fill()});requestAnimationFrame(draw)}
+  addEventListener('resize',()=>{resize();init()});resize();init();draw();
+}
+
+let d=0;setInterval(()=>{const el=document.getElementById('dots');if(el)el.textContent=['.','..','...',''][d++%4]},400);
+
+function setView(v){
+  const el=document.getElementById('list');
+  if(v==='grid'){
+    el.classList.add('grid-view');
+    document.getElementById('btnGrid').classList.add('active');
+    document.getElementById('btnList').classList.remove('active');
+  }else{
+    el.classList.remove('grid-view');
+    document.getElementById('btnList').classList.add('active');
+    document.getElementById('btnGrid').classList.remove('active');
+  }
+  localStorage.setItem('portfolioView',v);
+}
+window.setView = setView;
+
+function renderNormal(projects){
+  if(!projects.length){
+    document.getElementById('list').innerHTML='<div class="empty">No projects yet.</div>';
+    return;
+  }
+  document.getElementById('count').textContent = projects.length;
+
+  const html=projects.map((p, idx)=>{
+    const techHtml=p.tech.length
+      ? `<div class="tech-row">${p.tech.map(t=>`<span class="tech-tag">${t}</span>`).join('')}</div>`
+      : '';
+    const featHtml=p.features.length
+      ? `<div class="features-row">${p.features.map(f=>`<span class="feature-chip">${f}</span>`).join('')}</div>`
+      : '';
+    const links=[];
+    if(p.githubUrl && !p.githubPrivate) links.push(`<a class="item-link gh" href="${p.githubUrl}" target="_blank" onclick="event.stopPropagation()">${ghSvg} GitHub</a>`);
+    if(p.liveUrl) links.push(`<a class="item-link live" href="${p.liveUrl}" target="_blank" onclick="event.stopPropagation()">${liveSvg} Live</a>`);
+    return `
+    <div class="item" onclick="openDetail(${idx})" style="cursor:pointer">
+      <div class="item-header">
+        <div style="flex:1">
+          <div class="item-title">
+            ${p.name}
+            ${p.aiAssisted ? '<span class="ai-badge">Built with AI</span>' : ''}
+          </div>
+          ${p.shortDesc ? `<div class="item-subtitle">${p.shortDesc}</div>` : ''}
+          ${techHtml}
+          ${featHtml}
+          ${links.length ? `<div class="item-links">${links.join('')}</div>` : ''}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('list').innerHTML=html;
+  const savedView=localStorage.getItem('portfolioView')||'grid';
+  setView(savedView);
+}
+
+// ============================================
+// DETAIL OVERLAY (shared)
+// ============================================
+function openDetail(idx) {
+  const p = projectsData[idx];
+  if (!p) return;
+  document.getElementById('detail-title').textContent = p.name;
+  document.getElementById('detail-desc').textContent = p.shortDesc || '';
+  document.getElementById('detail-tags').innerHTML = p.tech.map(t=>`<span>${t}</span>`).join('');
+  document.getElementById('detail-features').innerHTML = (p.features||[]).map(f=>`<li>${f}</li>`).join('');
+
+  let lh = '';
+  if (p.liveUrl) lh += `<a href="${p.liveUrl}" target="_blank" class="dl-p" onclick="event.stopPropagation()">Live Demo</a>`;
+  if (p.githubUrl && !p.githubPrivate) lh += `<a href="${p.githubUrl}" target="_blank" class="dl-s" onclick="event.stopPropagation()">GitHub</a>`;
+  if (!p.liveUrl && (!p.githubUrl || p.githubPrivate)) lh = '<span style="color:#666;font-size:0.82em;">Private project</span>';
+  document.getElementById('detail-links').innerHTML = lh;
+
+  document.getElementById('detail-overlay').classList.add('visible');
+}
+window.openDetail = openDetail;
+
+function closeDetail() {
+  document.getElementById('detail-overlay').classList.remove('visible');
+  document.querySelectorAll('.hand-btn-hover').forEach(e=>e.classList.remove('hand-btn-hover'));
+}
+document.getElementById('detail-close').addEventListener('click', closeDetail);
+document.getElementById('detail-overlay').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeDetail();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDetail(); });
+
+function showToast(text) {
+  const t = document.getElementById('toast');
+  t.textContent = text; t.classList.add('visible');
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.classList.remove('visible'), 1500);
+}
+
+// ============================================
+// GESTURE MODE
+// ============================================
+const W = () => window.innerWidth;
+const H = () => window.innerHeight;
+const CARD_W = 210, CARD_H = 110;
+const FRICTION = 0.985, BOUNCE = 0.6, WALL_PAD = 10;
+
+let cards = [];
+let grabbedCard = null;
+let handX = 0, handY = 0, prevHandX = 0, prevHandY = 0;
+let isFist = false, useHand = false;
+let fistHoldStart = 0;
+const FIST_HOLD_MS = 800;
+let gesturePhysicsRunning = false;
+
+// Mouse state for gesture mode
+let mouseGrabbed = null;
+let mouseX = 0, mouseY = 0, prevMouseX = 0, prevMouseY = 0;
+
+function startGestureMode() {
+  document.getElementById('gesture-prompt').classList.add('hidden');
+  document.getElementById('normal-portfolio').classList.add('hidden');
+  document.getElementById('gesture-world').classList.add('active');
+
+  initGestureCards();
+  if (!gesturePhysicsRunning) { gesturePhysicsRunning = true; gesturePhysics(); }
+
+  useHand = true;
+  startCamera();
+}
+
+function exitGestureMode() {
+  sessionStorage.setItem('portfolio_mode', 'normal');
+  document.getElementById('gesture-world').classList.remove('active');
+  // Clean up cards
+  cards.forEach(c => c.el.remove());
+  cards = [];
+  grabbedCard = null;
+  useHand = false;
+  gesturePhysicsRunning = false;
+
+  // Stop camera
+  const video = document.getElementById('bg-video');
+  if (video.srcObject) {
+    video.srcObject.getTracks().forEach(t => t.stop());
+    video.srcObject = null;
+  }
+  document.getElementById('hand-cursor').classList.remove('visible');
+
+  showNormalPortfolio();
+}
+
+function initGestureCards() {
+  cards.forEach(c => c.el.remove());
+  cards = [];
+
+  const topMargin = 80, bottomMargin = 40;
+  projectsData.forEach((p, i) => {
+    const el = document.createElement('div');
+    el.className = 'float-card';
+    const techTags = p.tech.slice(0,3).map(t=>`<span class="fc-tag">${t}</span>`).join('');
+    el.innerHTML = `
+      <h3>${p.name}${p.aiAssisted?'<span class="fc-badge">AI</span>':''}</h3>
+      <div class="fc-desc">${p.shortDesc||''}</div>
+      <div class="fc-tags">${techTags}</div>
+      <svg class="select-ring" viewBox="0 0 36 36">
+        <circle cx="18" cy="18" r="15" fill="none" stroke="rgba(245,158,11,0.3)" stroke-width="3"/>
+        <circle class="ring-progress" cx="18" cy="18" r="15" fill="none" stroke="#f59e0b" stroke-width="3"
+          stroke-dasharray="94.25" stroke-dashoffset="94.25" stroke-linecap="round" transform="rotate(-90 18 18)"/>
+      </svg>
+    `;
+    document.getElementById('gesture-world').appendChild(el);
+
+    const x = WALL_PAD + Math.random()*(W()-CARD_W-WALL_PAD*2);
+    const y = topMargin + Math.random()*(H()-CARD_H-topMargin-bottomMargin);
+    el.style.left = x+'px'; el.style.top = y+'px';
+
+    const angle = Math.random()*Math.PI*2;
+    const speed = 0.3 + Math.random()*1;
+    cards.push({ el, i, x, y, vx:Math.cos(angle)*speed, vy:Math.sin(angle)*speed, grabbed:false });
+
+    el.addEventListener('mousedown', e => {
+      if (useHand) return;
+      mouseGrabbed = cards[i];
+      mouseGrabbed.grabbed = true;
+      mouseGrabbed.el.classList.add('grabbed');
+      e.preventDefault();
+    });
+    el.addEventListener('dblclick', e => {
+      openDetail(i);
+      showToast('Opened ' + p.name);
+      e.preventDefault();
+    });
+  });
+}
+
+function gesturePhysics() {
+  if (!gesturePhysicsRunning) return;
+  cards.forEach(c => {
+    if (c.grabbed) return;
+    c.vx *= FRICTION; c.vy *= FRICTION;
+    c.x += c.vx; c.y += c.vy;
+    if (c.x < WALL_PAD) { c.x = WALL_PAD; c.vx = Math.abs(c.vx)*BOUNCE; }
+    if (c.x > W()-CARD_W-WALL_PAD) { c.x = W()-CARD_W-WALL_PAD; c.vx = -Math.abs(c.vx)*BOUNCE; }
+    if (c.y < WALL_PAD) { c.y = WALL_PAD; c.vy = Math.abs(c.vy)*BOUNCE; }
+    if (c.y > H()-CARD_H-WALL_PAD) { c.y = H()-CARD_H-WALL_PAD; c.vy = -Math.abs(c.vy)*BOUNCE; }
+    c.el.style.left = c.x+'px'; c.el.style.top = c.y+'px';
+  });
+  requestAnimationFrame(gesturePhysics);
+}
+
+function updateHandGrab() {
+  if (!useHand) return;
+  const cursor = document.getElementById('hand-cursor');
+  cursor.style.left = handX+'px'; cursor.style.top = handY+'px';
+  cursor.classList.toggle('fist', isFist);
+
+  // Detail overlay interaction
+  const overlay = document.getElementById('detail-overlay');
+  if (overlay.classList.contains('visible')) {
+    const detailCard = document.getElementById('detail-card');
+    // Hide cursor temporarily to get element underneath
+    cursor.style.display = 'none';
+    const elUnder = document.elementFromPoint(handX, handY);
+    cursor.style.display = '';
+
+    // Find closest clickable element (link or button)
+    let clickable = elUnder;
+    if (clickable && clickable.tagName !== 'A' && clickable.tagName !== 'BUTTON') {
+      clickable = clickable.closest('a, button');
+    }
+
+    document.querySelectorAll('.hand-btn-hover').forEach(e=>e.classList.remove('hand-btn-hover'));
+    if (clickable && (clickable.tagName==='A' || clickable.tagName==='BUTTON')) {
+      clickable.classList.add('hand-btn-hover');
+      if (isFist && !cursor._clicked) {
+        cursor._clicked = true;
+        // For links, open them directly
+        if (clickable.tagName === 'A' && clickable.href) {
+          window.open(clickable.href, '_blank');
+        } else {
+          clickable.click();
+        }
+      }
+    } else if (detailCard) {
+      // Gesture scrolling: move hand up/down to scroll the detail card
+      const dy = handY - prevHandY;
+      if (Math.abs(dy) > 2) {
+        detailCard.scrollTop += dy * 2;
+      }
+    }
+    if (!isFist) cursor._clicked = false;
+    prevHandX = handX; prevHandY = handY;
+    return;
+  }
+
+  // Find card under hand
+  let hovered = null;
+  cards.forEach(c => {
+    if (handX >= c.x && handX <= c.x+CARD_W && handY >= c.y && handY <= c.y+CARD_H) hovered = c;
+    c.el.classList.remove('hand-hover','selecting');
+    const ring = c.el.querySelector('.ring-progress');
+    if (ring) ring.style.strokeDashoffset = '94.25';
+  });
+  if (hovered && !grabbedCard) hovered.el.classList.add('hand-hover');
+
+  if (isFist && !grabbedCard && hovered) {
+    grabbedCard = hovered;
+    grabbedCard.grabbed = true;
+    grabbedCard.el.classList.add('grabbed');
+    fistHoldStart = Date.now();
+  }
+
+  if (grabbedCard && isFist) {
+    grabbedCard.x = handX - CARD_W/2;
+    grabbedCard.y = handY - CARD_H/2;
+    grabbedCard.el.style.left = grabbedCard.x+'px';
+    grabbedCard.el.style.top = grabbedCard.y+'px';
+
+    const holdTime = Date.now() - fistHoldStart;
+    const moved = Math.abs(handX-prevHandX) + Math.abs(handY-prevHandY);
+
+    if (holdTime > 100) {
+      const progress = Math.min(holdTime/FIST_HOLD_MS, 1);
+      grabbedCard.el.classList.add('selecting');
+      const ring = grabbedCard.el.querySelector('.ring-progress');
+      if (ring) ring.style.strokeDashoffset = (94.25*(1-progress)).toString();
+
+      if (progress >= 1) {
+        const idx = grabbedCard.i;
+        grabbedCard.grabbed = false;
+        grabbedCard.el.classList.remove('grabbed','selecting');
+        const r = grabbedCard.el.querySelector('.ring-progress');
+        if (r) r.style.strokeDashoffset = '94.25';
+        grabbedCard = null; fistHoldStart = 0;
+        openDetail(idx);
+        showToast('Opened ' + projectsData[idx].name);
+        prevHandX = handX; prevHandY = handY;
+        return;
+      }
+    }
+    if (moved > 20) fistHoldStart = Date.now();
+  }
+
+  if (grabbedCard && !isFist) {
+    grabbedCard.vx = (handX-prevHandX)*0.5;
+    grabbedCard.vy = (handY-prevHandY)*0.5;
+    grabbedCard.grabbed = false;
+    grabbedCard.el.classList.remove('grabbed','selecting');
+    const ring = grabbedCard.el.querySelector('.ring-progress');
+    if (ring) ring.style.strokeDashoffset = '94.25';
+    grabbedCard = null; fistHoldStart = 0;
+  }
+
+  prevHandX = handX; prevHandY = handY;
+}
+
+// Mouse events for gesture mode
+document.addEventListener('mousemove', e => {
+  prevMouseX = mouseX; prevMouseY = mouseY;
+  mouseX = e.clientX; mouseY = e.clientY;
+  if (mouseGrabbed && mouseGrabbed.grabbed) {
+    mouseGrabbed.x = mouseX-CARD_W/2; mouseGrabbed.y = mouseY-CARD_H/2;
+    mouseGrabbed.el.style.left = mouseGrabbed.x+'px'; mouseGrabbed.el.style.top = mouseGrabbed.y+'px';
+  }
+});
+document.addEventListener('mouseup', () => {
+  if (mouseGrabbed && mouseGrabbed.grabbed) {
+    mouseGrabbed.vx = (mouseX-prevMouseX)*0.5; mouseGrabbed.vy = (mouseY-prevMouseY)*0.5;
+    mouseGrabbed.grabbed = false; mouseGrabbed.el.classList.remove('grabbed');
+    mouseGrabbed = null;
+  }
+});
+
+async function startCamera() {
+  document.getElementById('hand-cursor').classList.add('visible');
+  const video = document.getElementById('bg-video');
+  const canvas = document.getElementById('bg-canvas');
+
+  const stream = await navigator.mediaDevices.getUserMedia({
+    video: { width:{ideal:1280}, height:{ideal:720}, facingMode:'user' }
+  });
+  video.srcObject = stream;
+
+  // Load MediaPipe dynamically
+  if (!window.Hands) {
+    await loadScript('https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.min.js');
+  }
+
+  const hands = new Hands({
+    locateFile: f => `https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/${f}`
+  });
+  hands.setOptions({ maxNumHands:1, modelComplexity:0, minDetectionConfidence:0.6, minTrackingConfidence:0.5 });
+
+  hands.onResults(results => {
+    const ctx = canvas.getContext('2d');
+    canvas.width = W(); canvas.height = H();
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+      const lm = results.multiHandLandmarks[0];
+
+      ctx.strokeStyle = 'rgba(99,102,241,0.7)'; ctx.lineWidth = 3;
+      const conn = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+      for (const [a,b] of conn) {
+        ctx.beginPath();
+        ctx.moveTo(lm[a].x*canvas.width, lm[a].y*canvas.height);
+        ctx.lineTo(lm[b].x*canvas.width, lm[b].y*canvas.height);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#6366f1';
+      for (let j=0;j<21;j++) { ctx.beginPath(); ctx.arc(lm[j].x*canvas.width,lm[j].y*canvas.height,4,0,Math.PI*2); ctx.fill(); }
+      ctx.fillStyle = isFist ? '#22c55e' : '#ec4899';
+      for (const tip of [4,8,12,16,20]) { ctx.beginPath(); ctx.arc(lm[tip].x*canvas.width,lm[tip].y*canvas.height,6,0,Math.PI*2); ctx.fill(); }
+
+      const palmCenter = lm[9];
+      const rawX = (1-palmCenter.x)*W();
+      const rawY = palmCenter.y*H();
+      const smooth = 0.35;
+      handX = handX + (rawX - handX) * smooth;
+      handY = handY + (rawY - handY) * smooth;
+
+      isFist = (lm[8].y>lm[6].y && lm[12].y>lm[10].y && lm[16].y>lm[14].y && lm[20].y>lm[18].y);
+      document.getElementById('hand-cursor').classList.add('visible');
+      updateHandGrab();
+    } else {
+      document.getElementById('hand-cursor').classList.remove('visible');
+      isFist = false;
+      if (grabbedCard) { grabbedCard.grabbed=false; grabbedCard.el.classList.remove('grabbed','selecting'); grabbedCard=null; }
+    }
+  });
+
+  async function processFrame() {
+    if (!useHand) return;
+    if (video.readyState >= 2) await hands.send({image:video});
+    requestAnimationFrame(processFrame);
+  }
+  video.addEventListener('loadeddata', processFrame);
+}
+
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = src; s.onload = resolve; s.onerror = reject;
+    document.head.appendChild(s);
+  });
+}
+
+// ============================================
+// MODE SWITCHING
+// ============================================
+const isChrome = /Chrome/.test(navigator.userAgent) && !/Edg|OPR/.test(navigator.userAgent);
+
+document.getElementById('gp-yes').addEventListener('click', async () => {
+  if (!isChrome) {
+    alert('Gesture mode only works in Google Chrome. Please open this page in Chrome to use gesture controls.');
+    return;
+  }
+  if (!projectsData.length) await loadProjects();
+  startGestureMode();
+});
+
+document.getElementById('gp-no').addEventListener('click', async () => {
+  if (!projectsData.length) await loadProjects();
+  showNormalPortfolio();
+});
+
+document.getElementById('exit-gesture').addEventListener('click', exitGestureMode);
+
+document.getElementById('switch-to-gesture').addEventListener('click', async (e) => {
+  e.preventDefault();
+  if (!isChrome) {
+    alert('Gesture mode only works in Google Chrome. Please open this page in Chrome to use gesture controls.');
+    return;
+  }
+  sessionStorage.setItem('portfolio_mode', 'gesture');
+  document.getElementById('normal-portfolio').classList.add('hidden');
+  document.getElementById('gesture-world').classList.add('active');
+  initGestureCards();
+  if (!gesturePhysicsRunning) { gesturePhysicsRunning = true; gesturePhysics(); }
+  useHand = true;
+  startCamera();
+});
+
+// Skip prompt if user already chose before
+const lastMode = sessionStorage.getItem('portfolio_mode');
+if (lastMode === 'normal') {
+  loadProjects().then(() => showNormalPortfolio());
+} else if (lastMode === 'gesture') {
+  loadProjects().then(() => startGestureMode());
+}
+
+// Save mode choice
+document.getElementById('gp-yes').addEventListener('click', () => sessionStorage.setItem('portfolio_mode', 'gesture'));
+document.getElementById('gp-no').addEventListener('click', () => sessionStorage.setItem('portfolio_mode', 'normal'));
+
+// ============================================
+// Cloudflare Web Analytics (add your token)
+// Get token: Cloudflare Dashboard > Web Analytics > Add Site
+// ============================================
+</script>
+<!-- Cloudflare Web Analytics — get token at: Cloudflare Dashboard > Web Analytics > Add Site -->
+<script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "YOUR_TOKEN_HERE"}'></script>
+
+</body>
+</html>
