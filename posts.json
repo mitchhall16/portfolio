@@ -15,7 +15,7 @@
   {
     "id": 1740000000003,
     "title": "ClipAI v2",
-    "content": "AI-powered universal video clipping tool. Download from any platform â YouTube, X/Twitter, TikTok, Instagram, Facebook, Reddit, Twitch, and 1000+ more. Claude analyzes the transcript to find the most viral-worthy moments, then exports them as vertical 9:16 clips with auto-generated subtitles.\n\nKey Features:\n- Universal Download - YouTube, TikTok, Instagram, X/Twitter, Twitch + 1000 more platforms\n- AI Clip Detection - Claude analyzes transcripts to find viral-worthy moments\n- Auto Subtitles - Word-by-word highlight, karaoke, and classic styles via Whisper\n- Vertical Export - Automatic 9:16 conversion with blur background\n- Watermark Removal - Crop, blur, or delogo methods\n- Compilation Mode - Combine clips from multiple videos",
+    "content": "AI-powered universal video clipping tool. Download from any platform \u00c3\u00a2\u00c2\u20ac\u00c2\u201d YouTube, X/Twitter, TikTok, Instagram, Facebook, Reddit, Twitch, and 1000+ more. Claude analyzes the transcript to find the most viral-worthy moments, then exports them as vertical 9:16 clips with auto-generated subtitles.\n\nKey Features:\n- Universal Download - YouTube, TikTok, Instagram, X/Twitter, Twitch + 1000 more platforms\n- AI Clip Detection - Claude analyzes transcripts to find viral-worthy moments\n- Auto Subtitles - Word-by-word highlight, karaoke, and classic styles via Whisper\n- Vertical Export - Automatic 9:16 conversion with blur background\n- Watermark Removal - Crop, blur, or delogo methods\n- Compilation Mode - Combine clips from multiple videos",
     "excerpt": "AI-powered video clipping tool. Downloads from any platform, uses Claude to find viral moments, auto-generates subtitles, and exports vertical 9:16 clips.",
     "tags": [],
     "type": "project",
@@ -74,6 +74,70 @@
     "threadPart": 2,
     "date": "2026-02-02T22:45:13.042Z",
     "updated": "2026-02-02T22:45:28.399Z"
+  },
+  {
+    "id": 1740000000010,
+    "title": "Browser Challenge Bot",
+    "content": "Three AI agents that solve all 30 levels of the browser navigation challenge. Includes a no-AI automation agent, Claude Haiku vision agent, and Claude Sonnet vision agent. Features a dashboard to compare performance and costs across all three approaches.",
+    "excerpt": "Three agents that solve all 30 levels of the browser challenge using Claude vision and automation.",
+    "tags": [],
+    "type": "project",
+    "threadId": null,
+    "threadTitle": null,
+    "threadPart": 1,
+    "date": "2026-02-18T00:00:00.000Z",
+    "updated": "2026-02-18T00:00:00.000Z",
+    "liveUrl": "https://mitchhall16.github.io/browser-challenge-bot/",
+    "githubUrl": "https://github.com/mitchhall16/browser-challenge-bot",
+    "techStack": [
+      "Python",
+      "Playwright",
+      "Claude AI",
+      "HTML",
+      "JavaScript"
+    ]
+  },
+  {
+    "id": 1740000000011,
+    "title": "Quit Reminder Extension",
+    "content": "Chrome extension that helps with accountability when quitting nicotine and alcohol. Every new tab requires typing an affirmation before browsing. Includes timed reminders, day tracking, money saved calculator, mood check-ins, and configurable settings.",
+    "excerpt": "Chrome extension for quitting accountability \u2014 new tab affirmations, timed reminders, and progress tracking.",
+    "tags": [],
+    "type": "project",
+    "threadId": null,
+    "threadTitle": null,
+    "threadPart": 1,
+    "date": "2026-02-18T00:00:00.000Z",
+    "updated": "2026-02-18T00:00:00.000Z",
+    "liveUrl": "https://mitchhall16.github.io/quit-reminder-extension/",
+    "githubUrl": "https://github.com/mitchhall16/quit-reminder-extension",
+    "techStack": [
+      "JavaScript",
+      "Chrome Extensions",
+      "HTML",
+      "CSS"
+    ]
+  },
+  {
+    "id": 1740000000012,
+    "title": "Walk Alarm",
+    "content": "A mobile-friendly alarm app that forces you to physically walk to dismiss it. Uses device motion sensors to detect steps, preventing snooze abuse.",
+    "excerpt": "Alarm app that requires you to walk to dismiss it \u2014 no more snoozing.",
+    "tags": [],
+    "type": "project",
+    "threadId": null,
+    "threadTitle": null,
+    "threadPart": 1,
+    "date": "2026-02-18T00:00:00.000Z",
+    "updated": "2026-02-18T00:00:00.000Z",
+    "liveUrl": "https://mitchhall16.github.io/walk-alarm/",
+    "githubUrl": "https://github.com/mitchhall16/walk-alarm",
+    "techStack": [
+      "JavaScript",
+      "HTML",
+      "CSS",
+      "Device Motion API"
+    ]
   },
   {
     "id": 1770067760284,
